@@ -1,6 +1,7 @@
 'use strict';
 const vscode = require('vscode'), path = require('path'), fs = require('fs');
 const { check } = require('./check');
+const runner = require('./run');
 const { Project, findGameStudio, isGameStudio, PARTS, KEYWORDS } = require('./project');
 
 const LANG = 'lite-c', SCRIPTS = '**/*.{c,h,wdl,C,H,WDL}', SKIP = '**/{node_modules,.git,acknex_cache}/**';
@@ -175,6 +176,7 @@ function activate(ctx) {
   on(status, L.registerCompletionItemProvider(sel, completion, '.', '>', '#'), L.registerHoverProvider(sel, hover), L.registerDefinitionProvider(sel, definition), L.registerSignatureHelpProvider(sel, signature, '(', ','),
     L.registerDocumentSymbolProvider(sel, outline), L.registerWorkspaceSymbolProvider(search), L.registerDocumentSemanticTokensProvider(sel, colors, LEGEND),
     vscode.commands.registerCommand('lite-c.chooseGameStudio', chooseGameStudio),
+    ...runner(project, () => ready, chooseGameStudio),
     vscode.workspace.onDidOpenTextDocument(claim), vscode.window.onDidChangeActiveTextEditor(e => { show(); if (e) claim(e.document); }),
     vscode.workspace.onDidOpenTextDocument(show), vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('lite-c.gameStudioFolder')) ready = start(false); }));
   const w = vscode.workspace.createFileSystemWatcher(SCRIPTS), open = u => vscode.workspace.textDocuments.some(d => d.uri.fsPath === u.fsPath);

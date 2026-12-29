@@ -1,8 +1,8 @@
 {
   "name": "lite-c",
   "displayName": "Lite-C for GameStudio",
-  "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, and jumping to your functions and actions.",
-  "version": "0.2.0",
+  "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, warnings, and F5 to run the game.",
+  "version": "0.3.0",
   "publisher": "nitroengine",
   "license": "Zlib",
   "icon": "icon.png",
@@ -11,12 +11,19 @@
   "categories": ["Programming Languages"],
   "keywords": ["lite-c", "gamestudio", "acknex", "3dgs", "conitec"],
   "main": "./src/extension.js",
-  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": false },
+  "capabilities": { "untrustedWorkspaces": { "supported": "limited", "description": "Everything works except running the game.", "restrictedConfigurations": ["lite-c.gameStudioFolder"] }, "virtualWorkspaces": false },
   "activationEvents": ["onLanguage:c", "onLanguage:cpp", "onLanguage:lite-c", "workspaceContains:**/*.{wmb,wmp,wdl}"],
   "contributes": {
     "languages": [{ "id": "lite-c", "aliases": ["Lite-C", "lite-c"], "extensions": [".wdl"], "firstLine": "^\\s*#include\\s*<(acknex|litec)\\.h>", "configuration": "./language.json" }],
     "grammars": [{ "language": "lite-c", "scopeName": "source.lite-c", "path": "./syntaxes/lite-c.tmLanguage.json" }],
-    "commands": [{ "command": "lite-c.chooseGameStudio", "title": "Choose the GameStudio folder", "category": "Lite-C" }],
+    "commands": [
+      { "command": "lite-c.run", "title": "Run the game", "category": "Lite-C", "icon": "$(play)" },
+      { "command": "lite-c.stop", "title": "Stop the game", "category": "Lite-C", "icon": "$(debug-stop)", "enablement": "lite-c.running" },
+      { "command": "lite-c.chooseGameStudio", "title": "Choose the GameStudio folder", "category": "Lite-C" }],
+    "keybindings": [
+      { "command": "lite-c.run", "key": "f5", "when": "resourceLangId == lite-c && !inDebugMode" },
+      { "command": "lite-c.stop", "key": "shift+f5", "when": "lite-c.running && !inDebugMode" }],
+    "menus": { "editor/title/run": [{ "command": "lite-c.run", "when": "resourceLangId == lite-c" }], "editor/title": [{ "command": "lite-c.stop", "group": "navigation", "when": "lite-c.running && resourceLangId == lite-c" }] },
     "configuration": { "title": "Lite-C", "properties": {
       "lite-c.gameStudioFolder": { "type": "string", "default": "", "scope": "machine-overridable", "markdownDescription": "Your GameStudio folder, the one with `include` in it. Leave it empty to look in the usual places." },
       "lite-c.warnings": { "type": "boolean", "default": true, "description": "Mark C that GameStudio's compiler refuses, and empty-pointer checks that crash the game." },

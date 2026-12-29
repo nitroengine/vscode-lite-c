@@ -6,6 +6,8 @@ First test version. Made and tested on Linux with GameStudio 8.47.1, not yet on 
 
 ## What it does
 
+- **F5 runs the game** in GameStudio's engine. It saves your scripts first, and works from any script of the project: it finds the one with `main` in it. F5 again starts the game over, Shift+F5 closes it. There's a play button at the top right too.
+- **Takes you to the mistake.** When GameStudio's compiler refuses a script, F5 opens the right file on the right line.
 - **No false errors.** Scripts in GameStudio projects open as Lite-C, so the C extension leaves them alone.
 - **Marks C that Lite-C doesn't have:** `? :`, `enum`, `union`, `#if`, `#elif`, `bool`, `long long`, `class`, `new`, `for (var i = 0; ...)`, `var& x`, copying a struct with `=`, and filling a struct like `VECTOR v = {1, 2, 3}`. Each one was tried on GameStudio's own compiler (8.47.1).
 - **Warns about a crash:** `if (enemy != NULL && enemy.x > 1)` crashes in Lite-C when `enemy` is empty, because both sides are always worked out.
@@ -28,7 +30,9 @@ The functions and the help come from your own copy of GameStudio. None of its fi
 ## Good to know
 
 - To read one file as C again, click **Lite-C** at the bottom right and choose C. To turn the switching off everywhere, use the setting `lite-c.autoDetect`. To turn the marks off, use `lite-c.warnings`.
-- It marks only what's listed above, not every mistake. GameStudio's compiler still has the last word. Next comes a key to run the game.
-- **Restricted Mode:** VS Code turns many extensions off in a folder you haven't said you trust. This one works there too. If other extensions seem dead, click **Restricted Mode** at the bottom left and trust the folder.
+- It marks only what's listed above, not every mistake. GameStudio's compiler still has the last word.
+- F5 starts the engine with `-diag`, so it leaves an `acklog.txt` in the folder of your main script. That's where the mistake's line comes from.
+- On Linux, F5 runs the engine with Wine, in the Wine folder GameStudio is installed in.
+- **Restricted Mode:** VS Code turns many extensions off in a folder you haven't said you trust. This one works there too, except for F5: trust the folder to run your game. If other extensions seem dead, click **Restricted Mode** at the bottom left and trust the folder.
 
 zlib license. Not connected with Conitec or Microsoft.
