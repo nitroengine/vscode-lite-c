@@ -1,0 +1,26 @@
+{
+  "name": "lite-c",
+  "displayName": "Lite-C for GameStudio",
+  "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, and jumping to your functions and actions.",
+  "version": "0.1.1",
+  "publisher": "nitroengine",
+  "license": "Zlib",
+  "icon": "icon.png",
+  "repository": { "type": "git", "url": "https://github.com/nitroengine/vscode-lite-c.git" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "keywords": ["lite-c", "gamestudio", "acknex", "3dgs", "conitec"],
+  "main": "./src/extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": false },
+  "activationEvents": ["onLanguage:c", "onLanguage:cpp", "onLanguage:lite-c", "workspaceContains:**/*.{wmb,wmp,wdl}"],
+  "contributes": {
+    "languages": [{ "id": "lite-c", "aliases": ["Lite-C", "lite-c"], "extensions": [".wdl"], "firstLine": "^\\s*#include\\s*<(acknex|litec)\\.h>", "configuration": "./language.json" }],
+    "grammars": [{ "language": "lite-c", "scopeName": "source.lite-c", "path": "./syntaxes/lite-c.tmLanguage.json" }],
+    "commands": [{ "command": "lite-c.chooseGameStudio", "title": "Choose the GameStudio folder", "category": "Lite-C" }],
+    "configuration": { "title": "Lite-C", "properties": {
+      "lite-c.gameStudioFolder": { "type": "string", "default": "", "scope": "machine-overridable", "markdownDescription": "Your GameStudio folder, the one with `include` in it. Leave it empty to look in the usual places." },
+      "lite-c.autoDetect": { "type": "boolean", "default": true, "description": "Open .c and .h files of GameStudio projects as Lite-C instead of C." }
+    } },
+    "configurationDefaults": { "[lite-c]": { "editor.wordBasedSuggestions": "off", "editor.semanticHighlighting.enabled": true } }
+  }
+}

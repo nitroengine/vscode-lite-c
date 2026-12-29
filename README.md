@@ -1,0 +1,32 @@
+# Lite-C for GameStudio
+
+VS Code reads Lite-C scripts as plain C, so correct Lite-C gets marked as wrong. This extension makes Lite-C a language of its own.
+
+First test version. Made and tested on Linux with GameStudio 8.47.1, not yet on Windows.
+
+## What it does
+
+- **No false errors.** Scripts in GameStudio projects open as Lite-C, so the C extension leaves them alone.
+- **Coloring** for Lite-C, with the engine's own functions and variables told apart from yours.
+- **Fill-in as you type.** `my.` lists what an entity has, including your own names like `#define health skill[20]`. Inside a `PANEL` or `MATERIAL` it offers that object's settings.
+- **Help when you point at a word:** the text from GameStudio's own command help, and your own comments for your own functions.
+- **Jump to where something is made** with F12: functions, actions, variables, defines and `#include` files, also in the engine's headers.
+- **What goes in the brackets** while you type a call, and an outline of each script.
+
+## Installing
+
+1. Download the [`.vsix` file](https://github.com/nitroengine/vscode-lite-c/releases/latest/download/lite-c-gamestudio.vsix).
+2. In VS Code, open Extensions (Ctrl+Shift+X), click the `...` at the top, choose **Install from VSIX**, and pick the file.
+3. Open your project's **folder** (File > Open Folder), then a script. The bottom right corner should say **Lite-C**.
+
+It looks for GameStudio in the usual places. If it can't find it, click **GameStudio?** at the bottom right and choose the folder.
+
+The functions and the help come from your own copy of GameStudio. None of its files are in this extension.
+
+## Good to know
+
+- To read one file as C again, click **Lite-C** at the bottom right and choose C. To turn the switching off everywhere, use the setting `lite-c.autoDetect`.
+- It doesn't check for mistakes yet. Next come warnings for C that Lite-C doesn't have, such as `? :` and `enum`, and for `&&` always checking both sides. Then a key to run the game.
+- **Restricted Mode:** VS Code turns many extensions off in a folder you haven't said you trust. This one works there too. If other extensions seem dead, click **Restricted Mode** at the bottom left and trust the folder.
+
+zlib license. Not connected with Conitec or Microsoft.
