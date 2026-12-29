@@ -7,6 +7,8 @@ First test version. Made and tested on Linux with GameStudio 8.47.1, not yet on 
 ## What it does
 
 - **No false errors.** Scripts in GameStudio projects open as Lite-C, so the C extension leaves them alone.
+- **Marks C that Lite-C doesn't have:** `? :`, `enum`, `union`, `#if`, `#elif`, `bool`, `long long`, `class`, `new`, `for (var i = 0; ...)`, `var& x`, copying a struct with `=`, and filling a struct like `VECTOR v = {1, 2, 3}`. Each one was tried on GameStudio's own compiler (8.47.1).
+- **Warns about a crash:** `if (enemy != NULL && enemy.x > 1)` crashes in Lite-C when `enemy` is empty, because both sides are always worked out.
 - **Coloring** for Lite-C, with the engine's own functions and variables told apart from yours.
 - **Fill-in as you type.** `my.` lists what an entity has, including your own names like `#define health skill[20]`. Inside a `PANEL` or `MATERIAL` it offers that object's settings.
 - **Help when you point at a word:** the text from GameStudio's own command help, and your own comments for your own functions.
@@ -25,8 +27,8 @@ The functions and the help come from your own copy of GameStudio. None of its fi
 
 ## Good to know
 
-- To read one file as C again, click **Lite-C** at the bottom right and choose C. To turn the switching off everywhere, use the setting `lite-c.autoDetect`.
-- It doesn't check for mistakes yet. Next come warnings for C that Lite-C doesn't have, such as `? :` and `enum`, and for `&&` always checking both sides. Then a key to run the game.
+- To read one file as C again, click **Lite-C** at the bottom right and choose C. To turn the switching off everywhere, use the setting `lite-c.autoDetect`. To turn the marks off, use `lite-c.warnings`.
+- It marks only what's listed above, not every mistake. GameStudio's compiler still has the last word. Next comes a key to run the game.
 - **Restricted Mode:** VS Code turns many extensions off in a folder you haven't said you trust. This one works there too. If other extensions seem dead, click **Restricted Mode** at the bottom left and trust the folder.
 
 zlib license. Not connected with Conitec or Microsoft.

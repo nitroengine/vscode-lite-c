@@ -1,5 +1,6 @@
 'use strict';
 const vscode = require('vscode'), path = require('path'), fs = require('fs');
+const { check } = require('./check');
 const { Project, findGameStudio, isGameStudio, PARTS, KEYWORDS } = require('./project');
 
 const LANG = 'lite-c', SCRIPTS = '**/*.{c,h,wdl,C,H,WDL}', SKIP = '**/{node_modules,.git,acknex_cache}/**';
@@ -29,6 +30,17 @@ function docText(s, name, short) {
   if (h) md.appendMarkdown((s ? '---\n' : '') + h.md);
   return md;
 }
+
+// Marks for what GameStudio's compiler refuses. Not for old .wdl scripts, and not for GameStudio's own files.
+const timers = new Map(); let marks;
+function mark(doc) {
+  const k = doc.uri.toString(); clearTimeout(timers.get(k)); timers.delete(k);
+  if (doc.isClosed || doc.languageId !== LANG || /\.wdl$/i.test(doc.fileName) || !project.gs || !cfg().get('warnings')) { marks.delete(doc.uri); return; }
+  const f = fileOf(doc); if (f.engine) { marks.delete(doc.uri); return; }
+  marks.set(doc.uri, check(project, f).map(m => { const d = new vscode.Diagnostic(new vscode.Range(doc.positionAt(m.s), doc.positionAt(m.e)), m.message, m.warn ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error); d.source = 'Lite-C'; return d; }));
+}
+const markSoon = doc => { if (doc.languageId !== LANG) return; const k = doc.uri.toString(); clearTimeout(timers.get(k)); timers.set(k, setTimeout(() => mark(doc), 500)); };
+const markAll = () => vscode.workspace.textDocuments.forEach(markSoon);
 
 async function loadFolder() {
   const L = await vscode.workspace.findFiles(SCRIPTS, SKIP, 3000);
@@ -167,8 +179,10 @@ function activate(ctx) {
     vscode.workspace.onDidOpenTextDocument(show), vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('lite-c.gameStudioFolder')) ready = start(false); }));
   const w = vscode.workspace.createFileSystemWatcher(SCRIPTS), open = u => vscode.workspace.textDocuments.some(d => d.uri.fsPath === u.fsPath);
   on(w, w.onDidChange(u => { if (!open(u)) project.set(u.fsPath, null); }), w.onDidCreate(u => { if (!open(u)) project.set(u.fsPath, null); }), w.onDidDelete(u => project.remove(u.fsPath)));
+  marks = L.createDiagnosticCollection('lite-c');
+  on(marks, vscode.workspace.onDidChangeTextDocument(e => { if (e.contentChanges.length) markSoon(e.document); }), vscode.workspace.onDidOpenTextDocument(d => ready.then(() => markSoon(d))), vscode.workspace.onDidCloseTextDocument(d => { const k = d.uri.toString(); clearTimeout(timers.get(k)); timers.delete(k); marks.delete(d.uri); }), vscode.workspace.onDidSaveTextDocument(markAll), vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('lite-c')) ready.then(markAll); }));
   ready = start(true).catch(e => console.error('Lite-C', e));
-  ready.then(() => { show(); vscode.workspace.textDocuments.forEach(claim); });
+  ready.then(() => { show(); vscode.workspace.textDocuments.forEach(claim); markAll(); });
   return { ready, project };
 }
 module.exports = { activate, deactivate() {} };

@@ -1,0 +1,380 @@
+[
+[
+"plain",
+"",
+"b = 77;",
+""
+],
+[
+"ternary",
+"",
+"b = (a > 3 ? 77 : 1);",
+"ternary"
+],
+[
+"ternary2",
+"",
+"b = a > 3 ? 77 : 1;",
+"ternary"
+],
+[
+"enum",
+"enum COL { AA, BB, CC };",
+"b = 77;",
+"enum"
+],
+[
+"enum_td",
+"typedef enum { AA, BB } COL;",
+"b = 77;",
+"enum"
+],
+[
+"union",
+"typedef struct UU { union { int i; float f; }; } UU;",
+"b = 77;",
+"union"
+],
+[
+"union2",
+"union UU { int i; float f; };",
+"b = 77;",
+"union"
+],
+[
+"and_null",
+"",
+"if (e != NULL && e->x > 1) b = 1; b = 77;",
+"nullcheck"
+],
+[
+"and_null_dot",
+"",
+"if ((e) && (e.x > 1)) b = 1; b = 77;",
+"nullcheck"
+],
+[
+"or_null",
+"",
+"if (e == NULL || e.x > 1) b = 77;",
+"nullcheck"
+],
+[
+"nested_null",
+"",
+"if (e != NULL) { if (e.x > 1) b = 1; } b = 77;",
+""
+],
+[
+"structcopy",
+"",
+"v = w; if (v.x == 7 && v.z == 9) b = 77; else b = 5;",
+"structcopy"
+],
+[
+"localinit",
+"",
+"VECTOR q = { 1, 2, 3 }; if (q.x == 1) b = 77;",
+"structinit"
+],
+[
+"localinit2",
+"",
+"VECTOR q = { x = 1; y = 2; z = 3; } if (q.x == 1) b = 77;",
+"structinit"
+],
+[
+"globalinit",
+"VECTOR q = { 1, 2, 3 };",
+"if (q.y == 2) b = 77;",
+"structinit"
+],
+[
+"localarr",
+"",
+"var q[3] = { 1, 2, 77 }; b = q[2];",
+""
+],
+[
+"fptr",
+"int (*foo)(int);",
+"b = 77;",
+""
+],
+[
+"fptr2",
+"int foo(int x); int bar(int x) { return x + 1; }",
+"foo = bar; b = foo(76);",
+""
+],
+[
+"class",
+"class K { int i; };",
+"b = 77;",
+"class"
+],
+[
+"new",
+"",
+"int* p = new int; b = 77;",
+"new"
+],
+[
+"bool",
+"",
+"bool q = true; b = 77;",
+"bool"
+],
+[
+"forvar",
+"",
+"for (var i = 0; i < 77; i++) b += 1;",
+"forvar"
+],
+[
+"forint",
+"",
+"int i; for (i = 0; i < 77; i++) b += 1;",
+""
+],
+[
+"declmid",
+"",
+"b = 1; var z = 77; b = z;",
+""
+],
+[
+"do",
+"",
+"do { b += 7; } while (b < 77);",
+""
+],
+[
+"goto",
+"",
+"goto xx; b = 1; xx: b = 77;",
+""
+],
+[
+"elif",
+"#define QQ 1\n#if QQ == 1\n#define ZZ 77\n#endif",
+"b = ZZ;",
+"if"
+],
+[
+"hashelif",
+"#ifdef NOPE\n#define ZZ 1\n#elif 1\n#define ZZ 77\n#endif",
+"b = ZZ;",
+"elif"
+],
+[
+"const",
+"const var KK = 77;",
+"b = KK;",
+""
+],
+[
+"refarg",
+"function f(var& x) { x = 77; }",
+"f(b);",
+"refarg"
+],
+[
+"typed_null_cmp",
+"",
+"if (!e) b = 77;",
+""
+],
+[
+"shortif",
+"",
+"if (a == 5) b = 77; else if (a == 6) b = 1;",
+""
+],
+[
+"inc",
+"",
+"b = 76; ++b;",
+""
+],
+[
+"postinc",
+"",
+"a = 77; b = a++;",
+""
+],
+[
+"initlist_nosemi",
+"PANEL* pp = { pos_x = 1; flags = SHOW; }",
+"if (pp.pos_x == 1) b = 77;",
+""
+],
+[
+"shift",
+"",
+"b = 77; b = (1<<3); b = 77;",
+""
+],
+[
+"mod",
+"",
+"b = 177 % 100;",
+""
+],
+[
+"xoreq",
+"",
+"int i = 3; i ^= 1; i |= 4; i &= 7; b = 77;",
+""
+],
+[
+"forint2",
+"",
+"for (int i = 0; i < 77; i++) b += 1;",
+"forvar"
+],
+[
+"lp_named",
+"",
+"VECTOR* q = { x = 1; y = 2; } b = 77;",
+"structinit"
+],
+[
+"if0",
+"#if 0\nblah ? 1 : 2\n#endif",
+"b = 77;",
+"if"
+],
+[
+"string",
+"",
+"STRING* s = \"what? a : b\"; b = 77;",
+""
+],
+[
+"comment",
+"",
+"b = 1; // really? yes : no",
+""
+],
+[
+"macro",
+"#define MX(p,q) ((p)>(q)?(p):(q))",
+"b = 77;",
+""
+],
+[
+"and_ptr_only",
+"",
+"if (e && a) b = 1;",
+""
+],
+[
+"my_null",
+"",
+"if (my && my.skill1 > 3) b = 1;",
+"nullcheck"
+],
+[
+"while_null",
+"",
+"while (e != NULL && e.x > 1) { b = 1; }",
+"nullcheck"
+],
+[
+"longlong",
+"",
+"long long i = 3;",
+"longlong"
+],
+[
+"unsigned",
+"",
+"unsigned int i = 3;",
+""
+],
+[
+"other pointer",
+"",
+"if (e && my.x > 1) b = 1;",
+""
+],
+[
+"two in a row",
+"",
+"if (a > 1 && e && e.x > 1) b = 1;",
+"nullcheck"
+],
+[
+"third",
+"",
+"if (e && a > 1 && e->x > 1) b = 1;",
+"nullcheck"
+],
+[
+"checked outside",
+"",
+"if (e) { if (a && e.x) b = 1; }",
+""
+],
+[
+"not or",
+"",
+"if (!e || e.x > 2) b = 1;",
+"nullcheck"
+],
+[
+"e or",
+"",
+"if (e || e.x > 2) b = 1;",
+""
+],
+[
+"not and",
+"",
+"if (!e && a) b = 1;",
+""
+],
+[
+"mixed",
+"",
+"if ((a || e) && e.x) b = 1;",
+""
+],
+[
+"struct not pointer",
+"",
+"if (v && v.x) b = 1;",
+""
+],
+[
+"other system",
+"#ifdef __cplusplus\nenum A { B };\n#endif",
+"b = 1;",
+""
+],
+[
+"guard",
+"#ifndef my_h\n#define my_h\n#endif",
+"b = 77;",
+""
+],
+[
+"pointer copy",
+"",
+"ENTITY* g = e; e = g;",
+""
+],
+[
+"return",
+"",
+"return (e != NULL) && (e.x > 2);",
+"nullcheck"
+],
+[
+"case",
+"",
+"switch(a) { case 1: b = 2; default: b = 3; }",
+""
+]
+]

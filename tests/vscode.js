@@ -7,7 +7,7 @@ exports.run = async () => {
     const dir = path.join(__dirname, 'game'), sleep = t => new Promise(r => setTimeout(r, t)), go = (c, ...a) => vscode.commands.executeCommand(c, ...a);
     const doc = await vscode.workspace.openTextDocument(path.join(dir, 'main.c')); const ed = await vscode.window.showTextDocument(doc); await sleep(3500);
     ok('main.c opens as Lite-C', doc.languageId === 'lite-c', doc.languageId);
-    const g = await vscode.workspace.openTextDocument(path.join(dir, 'guard.c')); await sleep(800); ok('guard.c (no acknex line in it) too', g.languageId === 'lite-c', g.languageId);
+    const g = await vscode.workspace.openTextDocument(path.join(dir, 'guard.c')); const t0 = Date.now(); while (g.languageId !== 'lite-c' && Date.now() - t0 < 6000) await sleep(50); log.push('      guard.c switched after ' + (Date.now() - t0) + ' ms'); ok('guard.c (no acknex line in it) too', g.languageId === 'lite-c', g.languageId);
     ok('no error marks', vscode.languages.getDiagnostics(doc.uri).length + vscode.languages.getDiagnostics(g.uri).length === 0, vscode.languages.getDiagnostics().map(d => d[1].map(x => x.message)).flat());
     const at = (d, s, k = 0) => d.positionAt(d.getText().indexOf(s) + k), hov = async (d, p) => (await go('vscode.executeHoverProvider', d.uri, p)).map(h => h.contents.map(c => c.value || c).join('\n')).join('\n');
     let h = await hov(doc, at(doc, 'ent_create', 2)); ok('help on ent_create', /VECTOR/.test(h) && h.length > 400, h);
@@ -25,6 +25,9 @@ exports.run = async () => {
     c = await type(doc, 'pos_x = 20;', '\n\t'); ok('inside a PANEL: its own settings', ['button', 'pos_y', 'bmap', 'layer'].every(x => c.names.includes(x)) && !c.names.includes('ent_create'), c.names.slice(0, 12));
     c = await type(g, 'my.health = 100;', '\n\tyou.'); ok('you.', c.names.includes('tilt'), c.names.length);
     c = await type(doc, 'camera.arc = 70;', '\n\tent_create("x.mdl", '); const s = c.sig && c.sig.signatures[0]; ok('ent_create( shows what goes in, on the 2nd', s && c.sig.activeParameter === 1 && s.parameters.length === 3, s && s.label);
+    const m = await vscode.workspace.openTextDocument(path.join(dir, 'mistakes.c')); await vscode.window.showTextDocument(m); for (let i = 0; i < 100 && !vscode.languages.getDiagnostics(m.uri).length; i++) await sleep(100);
+    const ds = () => vscode.languages.getDiagnostics(m.uri).map(x => (x.range.start.line + 1) + (x.severity ? 'w' : 'e')).join(' '), wantLines = m.getText().split('\n').map((x, i) => /\/\/ (error|warning)/.test(x) ? (i + 1) + (/\/\/ warning/.test(x) ? 'w' : 'e') : '').filter(Boolean).join(' '); ok('mistakes.c: marks exactly on the marked lines', ds() === wantLines, ds());
+    const e3 = await vscode.window.showTextDocument(m), q = at(m, '? 1 : 2'); await e3.edit(b => b.replace(new vscode.Range(q, q.translate(0, 7)), '')); await sleep(900); ok('a mark goes away once fixed', !ds().includes(wantLines.split(' ').find(x => m.lineAt(parseInt(x) - 1).text.includes('b = (a > 3 ')) || 'none'), ds()); await go('undo');
     const o = await go('vscode.executeDocumentSymbolProvider', doc.uri); ok('outline', o.map(x => x.name).join() === 'bar_map,score,score_panel,main', o.map(x => x.name));
     const t = await go('vscode.provideDocumentSemanticTokens', doc.uri); ok('engine words get their own color', t && t.data.length > 100, t && t.data.length / 5 + ' words');
     fs.writeFileSync(path.join(process.env.LC_OUT, 'result.txt'), log.join('\n')); await vscode.window.showTextDocument(doc); ed.selection = new vscode.Selection(at(doc, 'camera.arc'), at(doc, 'camera.arc'));

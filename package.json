@@ -2,7 +2,7 @@
   "name": "lite-c",
   "displayName": "Lite-C for GameStudio",
   "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, and jumping to your functions and actions.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "nitroengine",
   "license": "Zlib",
   "icon": "icon.png",
@@ -19,6 +19,7 @@
     "commands": [{ "command": "lite-c.chooseGameStudio", "title": "Choose the GameStudio folder", "category": "Lite-C" }],
     "configuration": { "title": "Lite-C", "properties": {
       "lite-c.gameStudioFolder": { "type": "string", "default": "", "scope": "machine-overridable", "markdownDescription": "Your GameStudio folder, the one with `include` in it. Leave it empty to look in the usual places." },
+      "lite-c.warnings": { "type": "boolean", "default": true, "description": "Mark C that GameStudio's compiler refuses, and empty-pointer checks that crash the game." },
       "lite-c.autoDetect": { "type": "boolean", "default": true, "description": "Open .c and .h files of GameStudio projects as Lite-C instead of C." }
     } },
     "configurationDefaults": { "[lite-c]": { "editor.wordBasedSuggestions": "off", "editor.semanticHighlighting.enabled": true } }
