@@ -13,6 +13,7 @@
       { "match": "^\\s*(#\\s*(?:define|undef|ifdef|ifndef))\\s+(\\w+)", "captures": { "1": { "name": "keyword.control.directive.lite-c" }, "2": { "name": "entity.name.function.preprocessor.lite-c" } } },
       { "match": "^\\s*#\\s*(?:if|else|elif|endif|pragma|warning|error)\\b", "name": "keyword.control.directive.lite-c" } ] },
     "code": { "patterns": [
+      { "match": "(?<![0-9])(\\.|->)\\s*([A-Za-z_]\\w*)", "captures": { "1": { "name": "keyword.operator.member.lite-c" }, "2": { "name": "variable.other.enummember.lite-c" } } },
       { "match": "\\b(action)\\s+(\\w+)", "captures": { "1": { "name": "storage.type.action.lite-c" }, "2": { "name": "entity.name.function.lite-c" } } },
       { "match": "\\b(function)\\s+(\\w+)", "captures": { "1": { "name": "storage.type.function.lite-c" }, "2": { "name": "entity.name.function.lite-c" } } },
       { "name": "keyword.control.lite-c", "match": "\\b(if|else|while|do|for|switch|case|default|break|continue|return|goto|breakpoint)\\b" },

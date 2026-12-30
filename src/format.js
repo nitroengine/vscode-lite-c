@@ -1,5 +1,6 @@
 'use strict';
-// Tidies a script by changing only the space between its words: never a word, a comment, a string or a line break.
+// Tidies a script by changing only the space and the line breaks between its words: never a word, a comment or a string.
+// Two steps: layout() puts the { and } on their lines and takes out extra empty lines, then spaces() does the rest.
 // Gives a list of small changes, so the editor can keep the cursor where it is.
 const { tokenize, TYPE_WORDS } = require('./scan');
 
@@ -51,7 +52,7 @@ function depths(C, lineOf) {
       if (b && b.k === 'again') { ind = b.ind; S.pop(); if (b.w === 'do') t.tail = true; }
       else if (b && b.k === 'body' && (t.t === '{' || (b.from && same(b.from, t)))) ind = b.ind;
       else if (b && b.sw && (t.t === 'case' || (t.t === 'default' && next && next.t === ':'))) ind = b.ind + 1;
-      else if (b && b.k === 'block' && b.lab && same(b.lab, t)) ind = b.lab.ind;
+      else if (b && b.k === 'block' && b.lab && (same(b.lab, t) || (t.t === '{' && C[i - 1] === b.lab))) ind = b.lab.ind;
       first = t; t.ind = ind; head = null;
       if (t.k === 'id' && (HEADS.has(t.t) || t.t === 'else' || t.t === 'do') && !t.tail) ctl = t.t;
       if (ctl === 'else' || ctl === 'do') { S.push({ k: 'body', w: ctl, ind, from: t }); first = null; ctl = null; continue; }
@@ -64,10 +65,10 @@ function depths(C, lineOf) {
     } else if (paren) continue;
     else if (t.t === '{') {
       const p = C.slice(0, i).reverse().find(x => x.k !== 'pp'), b = top(), init = !!p && (p.t === '=' || (!!b && b.init && (p.t === '{' || p.t === ',')));
-      S.push({ k: 'block', ind: first.ind, init, sw: !!b && b.k === 'body' && b.w === 'switch', first, open: t }); first = null;
+      t.init = !!init; t.body = b && b.k === 'body' ? b.w : ''; t.data = ['struct', 'typedef', 'union'].includes(first.t); S.push({ k: 'block', ind: first.ind, init, sw: !!b && b.k === 'body' && b.w === 'switch', first, open: t }); first = null;
     } else if (t.t === '}') {
       while (S.length && top().k !== 'block') S.pop();
-      const b = S.pop(); if (!b) continue; t.ind = b.ind; first = null;
+      const b = S.pop(); if (!b) continue; t.open = b.open; b.open.close = t; t.ind = b.ind; first = null;
       const data = b.init || (next && ['struct', 'typedef', 'union'].includes(b.first.t));
       if (data && next && (next.t === ';' || next.t === ')' || next.k === 'id' && !b.init && same(t, next) || (next.t === ',' && !(top() && top().init)))) { first = b.first; continue; }
       if (next && next.t === ',' && top() && top().init) { first = b.first; continue; }
@@ -112,7 +113,9 @@ function signs(C, isType) {
   for (let i = 0; i < C.length; i++) {
     const t = C[i], a = C[i - 1], b = C[i + 1]; if (t.k !== 'p') continue;
     if (t.t === '(') open.push(i);
-    else if (t.t === ')') { const o = open.pop(); if (o === undefined) continue; const w = C[o - 1]; if (w && w.k === 'id' && HEADS.has(w.t)) t.head_end = true; const q = C.slice(o + 1, i); if (q.length && isType(q[0].t) && q.every(z => z.k === 'id' || z.t === '*') && !(w && w.k === 'id' && !WORDS.has(w.t))) t.cast = true; }
+    else if (t.t === ')') { const o = open.pop(); if (o === undefined) continue; const w = C[o - 1]; if (w && w.k === 'id' && HEADS.has(w.t)) t.head_end = true; const q = C.slice(o + 1, i); if (q.length && isType(q[0].t) && q.every(z => z.k === 'id' || z.t === '*') && !(w && w.k === 'id' && !WORDS.has(w.t))) t.cast = true;
+      if (b && b.t === '{' && w && w.k === 'id' && !WORDS.has(w.t)) for (let j = o + 2; j < i - 1; j++) if (C[j].t === '*' && C[j - 1].k === 'id' && C[j + 1].k === 'id' && ['(', ','].includes(C[j - 2].t)) { C[j].op = false; C[j].star = true; } // function f(THING *t) {  isn't a sum
+    }
     else if (BINARY.has(t.t)) t.op = true;
     else if (t.t === '!' || t.t === '~') t.unary = true;
     else if (t.t === '++' || t.t === '--') { if (operand(a) && !a.head_end && !a.cast) t.post = true; else t.unary = true; }
@@ -126,11 +129,62 @@ function signs(C, isType) {
   }
 }
 
-// src: the script. opt: { tab: how wide, spaces: true for spaces, isType: name => true when it's a type }
+const linesOf = src => { const starts = [0]; for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) starts.push(i + 1); return o => { let lo = 0, hi = starts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= o) lo = m + 1; else hi = m; } return lo - 1; }; };
+
+// Where the lines break. braces: 'newLine', 'sameLine' or 'keep'. A block that is all on one line stays on it, and so do lists of values
+function layout(src, braces) {
+  const T = read(src), C = T.filter(t => t.k !== 'c'), lineOf = linesOf(src), eol = /\r\n/.test(src) ? '\r\n' : '\n', want = new Map(); depths(C, lineOf);
+  T.forEach((t, i) => { t.i = i; }); const line = t => lineOf(t.s), lineEnd = t => lineOf(t.e), next = t => T[t.i + 1], before = t => T[t.i - 1];
+  if (braces !== 'keep') C.forEach((o, j) => {
+    if (o.k !== 'p' || o.t !== '{' || o.init === undefined || (o.close && line(o.close) === line(o))) return;
+    // PANEL* p = { pos_x = 1; }  goes like a block, a list of values with commas stays as it is
+    const a = before(o), p = C[j - 1], panel = o.init && p.t === '=' && !!o.close && C.slice(j, C.indexOf(o.close, j)).some(x => x.t === ';'); if (o.init && !panel) return;
+    const n = next(o), c = o.close, owned = p && (p.t === ')' || panel || (p.k === 'id' && p.t !== ':'));
+    if (braces === 'newLine') { if (a && lineEnd(a) === line(o)) { want.set(o.i, 1); if (n && n.k === 'c' && line(n) === line(o)) want.set(n.i, 0); } }
+    else if (owned && a === p && lineEnd(a) !== line(o)) want.set(o.i, 0);
+    if (n && n.k !== 'c' && line(n) === line(o)) want.set(n.i, 1);
+    if (!c) return;
+    const z = before(c), y = next(c), then = C[C.indexOf(c, j) + 1]; if (z && lineEnd(z) === line(c)) want.set(c.i, 1);
+    if (!y || y.k === 'c' || y.k === 'pp') return;
+    const joined = y.t === 'else' || (y.t === 'while' && o.body === 'do');
+    if (joined && braces === 'sameLine') { if (line(y) !== line(c)) want.set(y.i, 0); }
+    else if (line(y) === line(c) && !(y.t === 'while' && o.body === 'do') && !o.data && ![';', ',', ')'].includes(y.t) && then) want.set(y.i, 1);
+  });
+  const edits = [];
+  for (let i = 0; i <= T.length; i++) {
+    const a = T[i - 1], b = T[i], s = a ? a.e : 0, e = b ? b.s : src.length, was = src.slice(s, e), n = was.split('\n').length - 1; if (a && a.t.endsWith('\\')) continue; // a \ holds on to the line after it
+    let to = Math.min(n, !a ? 0 : !b || (a.t === '{' && a.k === 'p') || (b.t === '}' && b.k === 'p') ? 1 : 2);
+    if (want.has(i)) to = want.get(i) ? Math.max(1, to) : 0; else if (to === n) continue;
+    const text = to ? eol.repeat(to) + (n ? was.slice(was.lastIndexOf('\n') + 1) : '') : a && b ? ' ' : n ? was.slice(was.lastIndexOf('\n') + 1) : was; if (text !== was) edits.push({ s, e, text });
+  }
+  return apply(src, edits);
+}
+
+// src: the script. opt: { tab: how wide, spaces: true for spaces, braces: see layout, isType: name => true when it's a type }
 // Gives { edits: [{ s, e, text }] }, or { refused: words, at }
 function format(src, opt) {
+  const T = read(src), bad = unclosed(T.filter(t => t.k !== 'c')); if (bad) return { refused: 'the ' + bad.t + ' has no partner', at: bad.s };
+  const mid = layout(src, opt.braces || 'newLine'), r = spaces(mid, opt), no = { refused: 'tidying would have changed the code', at: 0 }; if (!r.edits) return no;
+  // the promise: the same words and comments as before
+  const out = apply(mid, r.edits), A = read(out); if (A.length !== T.length || !A.every((x, i) => x.k === T[i].k && (x.k === 'c' ? squeeze(x.t) === squeeze(T[i].t) : x.t === T[i].t))) return no;
+  return { edits: changes(src, T, out, A) };
+}
+// The smallest changes from one text to the other, both with the same words
+function changes(src, T, out, A) {
+  const edits = [], small = (s, a, b) => {
+    if (a === b) return; const x = a.split('\n'), y = b.split('\n');
+    if (x.length === y.length && x.length > 1) { let at = s; x.forEach((l, i) => { small(at, l, y[i]); at += l.length + 1; }); return; }
+    let p = 0, q = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++; if (a[p - 1] === '\r') p--;
+    while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++; if (a[a.length - q] === '\n' && a[a.length - q - 1] === '\r') q--;
+    edits.push({ s: s + p, e: s + a.length - q, text: b.slice(p, b.length - q) });
+  };
+  for (let i = 0; i <= T.length; i++) { const p = T[i - 1], n = T[i], v = A[i - 1], w = A[i]; small(p ? p.e : 0, src.slice(p ? p.e : 0, n ? n.s : src.length), out.slice(v ? v.e : 0, w ? w.s : out.length)); if (n) small(n.s, src.slice(n.s, n.e), out.slice(w.s, w.e)); }
+  return edits;
+}
+
+// The space in front of each line and between the words of a line
+function spaces(src, opt) {
   const T = read(src), C = T.filter(t => t.k !== 'c'), tab = opt.tab || 4, isType = n => TYPE_WORDS.has(n) || (!!opt.isType && opt.isType(n));
-  const bad = unclosed(C); if (bad) return { refused: 'the ' + bad.t + ' has no partner', at: bad.s };
   const starts = [0]; for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) starts.push(i + 1);
   const lineOf = o => { let lo = 0, hi = starts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= o) lo = m + 1; else hi = m; } return lo - 1; };
   const wide = (s, at) => { let n = at || 0; for (const c of s) n = c === '\t' ? n + tab - n % tab : n + 1; return n; };

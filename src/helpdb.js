@@ -25,6 +25,7 @@ function toMarkdown(html) {
   t = esc(plain(t)).replace(/\u0002H(.*?)\u0002h/g, (m, c) => { c = c.replace(/\u0002./g, '').trim(); return c ? '\n\n**' + c + '**\n\n' : ''; })
     .replace(/\u0002B(.*?)\u0002b/g, (m, c) => { const x = c.replace(/\u0002./g, ''), y = x.trim(); return y ? (/^\s/.test(x) ? ' ' : '') + '**' + y + '**' + (/\s$/.test(x) ? ' ' : '') : x; })
     .replace(/\u0002[bB]/g, '').replace(/\u0002R/g, '\n- ').replace(/\u0002N/g, '  \n').replace(/\u0002P/g, '\n\n');
-  return t.replace(/\u0001C(\d+)\u0001/g, (m, i) => '\n\n```lite-c\n' + code[i] + '\n```\n\n').replace(/^[ \t]+(?=\S)/gm, '').replace(/^- *$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+  // the code goes in last, so nothing touches its spaces
+  return t.replace(/\u0001C\d+\u0001/g, '\n\n$&\n\n').replace(/^[ \t]+(?=\S)/gm, '').replace(/^- *$/gm, '').replace(/\n{3,}/g, '\n\n').trim().replace(/\u0001C(\d+)\u0001/g, (m, i) => '```lite-c\n' + code[i] + '\n```');
 }
 module.exports = { readHelp, toMarkdown };

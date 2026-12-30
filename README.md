@@ -2,17 +2,19 @@
 
 VS Code reads Lite-C scripts as plain C, so correct Lite-C gets marked as wrong. This extension makes Lite-C a language of its own.
 
+**[Tutorials](https://nitroengine.dev/lite-c.html)**, four or five steps each: run your game, find mistakes, tidy a script, help, fill-in and more.
+
 Still in testing. Made on Linux with GameStudio 8.47.1; version 0.3.0 has also been used on Windows. If something goes wrong, open an issue or tell me on the GameStudio forum.
 
 ## What it does
 
 - **F5 runs the game** in GameStudio's engine. It saves your scripts first, and works from any script of the project: it finds the one with `main` in it. F5 again starts the game over, Shift+F5 closes it. There's a play button at the top right too.
 - **Takes you to the mistake.** When GameStudio's compiler refuses a script, F5 opens the right file on the right line. A picture, sound, model or level it can't find: F5 brings you to where your script names it. GameStudio's own error window stays open; the setting `lite-c.closeErrorWindow` closes it for you.
-- **Tidies your script.** Format Document (Shift+Alt+F on Windows, Ctrl+Shift+I on Linux) sets the indentation and the spaces, and the cursor stays where it was. It changes only spaces and tabs: your words, comments and line breaks stay, and so does where you put your `{`. If a bracket isn't closed, it changes nothing and says which line. It follows VS Code's Tab Size, and `"editor.formatOnSave"` works too.
+- **Tidies your script.** Format Document (Shift+Alt+F on Windows, Ctrl+Shift+I on Linux) sets the indentation and the spaces, puts every `{` and `}` in the same style, and leaves one empty line where there were more. The cursor stays where it was. Your words and comments never change. If a bracket isn't closed, it changes nothing and says which line. The setting `lite-c.braces` chooses the style: `newLine` (as in GameStudio's manual), `sameLine`, or `keep` to leave them alone. A block that is all on one line stays on it. It follows VS Code's Tab Size, and `"editor.formatOnSave"` works too.
 - **No false errors.** Scripts in GameStudio projects open as Lite-C, so the C extension leaves them alone.
 - **Marks C that Lite-C doesn't have:** `? :`, `enum`, `union`, `#if`, `#elif`, `bool`, `long long`, `class`, `new`, `for (var i = 0; ...)`, `var& x`, copying a struct with `=`, and filling a struct like `VECTOR v = {1, 2, 3}`. Each one was tried on GameStudio's own compiler (8.47.1).
 - **Warns about a crash:** `if (enemy != NULL && enemy.x > 1)` crashes in Lite-C when `enemy` is empty, because both sides are always worked out.
-- **Coloring** for Lite-C, with the engine's own functions and variables told apart from yours.
+- **Coloring** for Lite-C, with the engine's own functions and variables told apart from yours, and a color of their own for members, like `health` in `my.health` (a few themes, like Monokai, keep those plain).
 - **Fill-in as you type.** `my.` lists what an entity has, including your own names like `#define health skill[20]`. Inside a `PANEL` or `MATERIAL` it offers that object's settings.
 - **Help when you point at a word:** the text from GameStudio's own command help, and your own comments for your own functions.
 - **Jump to where something is made** with F12: functions, actions, variables, defines and `#include` files, also in the engine's headers.

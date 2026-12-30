@@ -9,7 +9,7 @@ const LANG = 'lite-c', SCRIPTS = '**/*.{c,h,wdl,C,H,WDL}', SKIP = '**/{node_modu
 const K = vscode.CompletionItemKind, S = vscode.SymbolKind;
 const ITEM = { macro: K.Constant, struct: K.Struct, type: K.Struct, function: K.Function, action: K.Event, variable: K.Variable, local: K.Variable, parameter: K.Variable, member: K.Field, method: K.Method };
 const SYM = { macro: S.Constant, struct: S.Struct, type: S.Struct, function: S.Function, action: S.Event, variable: S.Variable };
-const LEGEND = new vscode.SemanticTokensLegend(['type', 'function', 'variable', 'parameter', 'property', 'macro', 'enumMember'], ['defaultLibrary', 'readonly']);
+const LEGEND = new vscode.SemanticTokensLegend(['type', 'function', 'variable', 'parameter', 'property', 'macro', 'enumMember', 'member'], ['defaultLibrary', 'readonly']);
 const usesAcknex = t => /^[ \t]*#include[ \t]*[<"](acknex|litec|default|strio|ackphysx|acknet)\.[hc][>"]/im.test(t);
 
 const project = new Project(), switched = new Set();
@@ -154,9 +154,12 @@ const search = {
 const colors = {
   provideDocumentSemanticTokens(doc) {
     const f = fileOf(doc), b = new vscode.SemanticTokensBuilder(LEGEND), T = f.tokens, tab = project.table(); let fn = null, names = null;
+    const own = new Set(), inits = f.symbols.filter(s => s.is !== undefined); for (const s of f.symbols) for (const m of s.members || []) own.add(m.s); // names in a struct, and in  PANEL* p = { ... }
     for (let i = 0; i < T.length; i++) {
       const t = T[i]; if (t.k !== 'id') continue; const p = T[i - 1];
-      if (p && (p.t === '.' || p.t === '->')) { b.push(new vscode.Range(doc.positionAt(t.s), doc.positionAt(t.e)), 'property'); continue; }
+      if (p && (p.t === '.' || p.t === '->')) { b.push(new vscode.Range(doc.positionAt(t.s), doc.positionAt(t.e)), 'member'); continue; }
+      const init = p && ['{', ';', ')'].includes(p.t) && inits.find(s => t.s > s.is && t.s < s.ie), part = init && PARTS[init.type] && PARTS[init.type][t.t];
+      if (own.has(t.s) || part || (init && project.member(init.type, t.t))) { b.push(new vscode.Range(doc.positionAt(t.s), doc.positionAt(t.e)), part ? 'function' : 'member'); continue; }
       if (!fn || t.s > fn.de || t.s < fn.ds) { fn = f.symbols.find(s => s.bs !== undefined && t.s >= s.ds && t.s <= s.de) || null; names = fn ? new Set([...fn.params.map(x => x.name), ...fn.locals.map(x => x.name)]) : null; }
       let ty = null, mod = [];
       if (names && names.has(t.t)) ty = fn.params.some(x => x.name === t.t) ? 'parameter' : 'variable';
@@ -172,10 +175,10 @@ const colors = {
   }
 };
 
-// Format Document and Format Selection. Only the spaces that change are given, so the cursor stays on its word
+// Format Document and Format Selection. Only the spaces and line breaks that change are given, so the cursor stays on its word
 function tidy(doc, opt, r) {
   if (/\.wdl$/i.test(doc.fileName)) { vscode.window.setStatusBarMessage('Lite-C tidies .c and .h scripts, not old .wdl ones.', 6000); return []; }
-  const t = project.table(), f = format(doc.getText(), { tab: opt.tabSize, spaces: opt.insertSpaces, isType: n => t.structs.has(n) || t.aliases.has(n) });
+  const t = project.table(), f = format(doc.getText(), { tab: opt.tabSize, spaces: opt.insertSpaces, braces: cfg().get('braces'), isType: n => t.structs.has(n) || t.aliases.has(n) });
   if (!f.edits) { vscode.window.setStatusBarMessage('$(warning) Not tidied: ' + f.refused + (f.at ? ', line ' + (doc.positionAt(f.at).line + 1) : ''), 8000); return []; }
   const a = r ? doc.offsetAt(new vscode.Position(r.start.line, 0)) : 0, b = r ? doc.offsetAt(doc.lineAt(r.end.character || r.end.line === r.start.line ? r.end.line : r.end.line - 1).range.end) : Infinity;
   return f.edits.filter(x => x.s >= a && x.e <= b).map(x => new vscode.TextEdit(new vscode.Range(doc.positionAt(x.s), doc.positionAt(x.e)), x.text));

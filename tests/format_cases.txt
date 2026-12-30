@@ -13,7 +13,8 @@ x-=1;
 function main()
 {
 	var x = 1 + 2 * 3;
-	if (x > 2) {
+	if (x > 2)
+	{
 		x += 1; // more
 	}
 	else
@@ -127,7 +128,8 @@ function n()
 				d();
 	else if (e)
 		f();
-	else {
+	else
+	{
 		g();
 	}
 	h();
@@ -159,9 +161,11 @@ function l()
 	bar(a,
 		b);
 #ifdef DEBUG
-	if (a) {
+	if (a)
+	{
 #else
-	if (b) {
+	if (b)
+	{
 #endif
 		c();
 		/* one
@@ -191,3 +195,188 @@ typedef struct
 	ENTITY* e;
 } THING;
 THING* t1;
+=== braces on their own lines, one empty line at most
+void test(){
+	if(true){
+	}
+}
+
+
+void test_a()
+{
+
+	if(key_any)
+	{
+
+		x=1;
+
+
+		y=2; }   else if (b) { z=3;
+	w=4; } else { q=1; }
+
+	do { a();
+	   b(); } while(x);
+	switch(k) { case 1: { a=1;
+	 b=2; } break; }
+	for(;;){ // why
+	 wait(1); } // end
+}
+typedef struct { var a;
+ var b; } THING;
+PANEL* p = { pos_x=1;
+  flags=SHOW;
+
+}
+var v[4] = { 1,2,
+ 3,4 };
+---
+void test()
+{
+	if (true)
+	{
+	}
+}
+
+void test_a()
+{
+	if (key_any)
+	{
+		x = 1;
+
+		y = 2;
+	}
+	else if (b)
+	{
+		z = 3;
+		w = 4;
+	}
+	else { q = 1; }
+
+	do
+	{
+		a();
+		b();
+	} while (x);
+	switch (k)
+	{
+		case 1:
+		{
+			a = 1;
+			b = 2;
+		}
+			break;
+	}
+	for (;;)
+	{ // why
+		wait(1);
+	} // end
+}
+typedef struct
+{
+	var a;
+	var b;
+} THING;
+PANEL* p =
+{
+	pos_x = 1;
+	flags = SHOW;
+}
+var v[4] = { 1, 2,
+	3, 4 };
+=== sameLine: braces at the end of the line
+void test(){
+	if(true){
+	}
+}
+
+
+void test_a()
+{
+
+	if(key_any)
+	{
+
+		x=1;
+
+
+		y=2; }   else if (b) { z=3;
+	w=4; } else { q=1; }
+
+	do { a();
+	   b(); } while(x);
+	switch(k) { case 1: { a=1;
+	 b=2; } break; }
+	for(;;){ // why
+	 wait(1); } // end
+}
+typedef struct { var a;
+ var b; } THING;
+PANEL* p = { pos_x=1;
+  flags=SHOW;
+
+}
+var v[4] = { 1,2,
+ 3,4 };
+---
+void test() {
+	if (true) {
+	}
+}
+
+void test_a() {
+	if (key_any) {
+		x = 1;
+
+		y = 2;
+	} else if (b) {
+		z = 3;
+		w = 4;
+	} else { q = 1; }
+
+	do {
+		a();
+		b();
+	} while (x);
+	switch (k) {
+		case 1: {
+			a = 1;
+			b = 2;
+		}
+			break;
+	}
+	for (;;) { // why
+		wait(1);
+	} // end
+}
+typedef struct {
+	var a;
+	var b;
+} THING;
+PANEL* p = {
+	pos_x = 1;
+	flags = SHOW;
+}
+var v[4] = { 1, 2,
+	3, 4 };
+=== keep: braces stay where they are
+void f() {
+
+  a();
+
+
+  b(); }
+---
+void f() {
+	a();
+
+	b(); }
+=== a pointer to a type we haven't seen, in a function's own brackets
+void w(WIIMOTE *b, OTHER* c)
+{
+  foo(a*b);
+}
+---
+void w(WIIMOTE *b, OTHER* c)
+{
+	foo(a * b);
+}
