@@ -2,6 +2,7 @@
 const vscode = require('vscode'), path = require('path'), fs = require('fs');
 const { check } = require('./check');
 const runner = require('./run');
+const { format } = require('./format');
 const { Project, findGameStudio, isGameStudio, PARTS, KEYWORDS } = require('./project');
 
 const LANG = 'lite-c', SCRIPTS = '**/*.{c,h,wdl,C,H,WDL}', SKIP = '**/{node_modules,.git,acknex_cache}/**';
@@ -171,11 +172,21 @@ const colors = {
   }
 };
 
+// Format Document and Format Selection. Only the spaces that change are given, so the cursor stays on its word
+function tidy(doc, opt, r) {
+  if (/\.wdl$/i.test(doc.fileName)) { vscode.window.setStatusBarMessage('Lite-C tidies .c and .h scripts, not old .wdl ones.', 6000); return []; }
+  const t = project.table(), f = format(doc.getText(), { tab: opt.tabSize, spaces: opt.insertSpaces, isType: n => t.structs.has(n) || t.aliases.has(n) });
+  if (!f.edits) { vscode.window.setStatusBarMessage('$(warning) Not tidied: ' + f.refused + (f.at ? ', line ' + (doc.positionAt(f.at).line + 1) : ''), 8000); return []; }
+  const a = r ? doc.offsetAt(new vscode.Position(r.start.line, 0)) : 0, b = r ? doc.offsetAt(doc.lineAt(r.end.character || r.end.line === r.start.line ? r.end.line : r.end.line - 1).range.end) : Infinity;
+  return f.edits.filter(x => x.s >= a && x.e <= b).map(x => new vscode.TextEdit(new vscode.Range(doc.positionAt(x.s), doc.positionAt(x.e)), x.text));
+}
+const formatter = { provideDocumentFormattingEdits: async (d, o) => { await ready; return tidy(d, o); }, provideDocumentRangeFormattingEdits: async (d, r, o) => { await ready; return tidy(d, o, r); } };
+
 function activate(ctx) {
   const sel = { language: LANG }, L = vscode.languages, on = (...x) => ctx.subscriptions.push(...x);
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90); const show = () => { const e = vscode.window.activeTextEditor; if (e && e.document.languageId === LANG) status.show(); else status.hide(); };
   on(status, L.registerCompletionItemProvider(sel, completion, '.', '>', '#'), L.registerHoverProvider(sel, hover), L.registerDefinitionProvider(sel, definition), L.registerSignatureHelpProvider(sel, signature, '(', ','),
-    L.registerDocumentSymbolProvider(sel, outline), L.registerWorkspaceSymbolProvider(search), L.registerDocumentSemanticTokensProvider(sel, colors, LEGEND),
+    L.registerDocumentSymbolProvider(sel, outline), L.registerWorkspaceSymbolProvider(search), L.registerDocumentFormattingEditProvider(sel, formatter), L.registerDocumentRangeFormattingEditProvider(sel, formatter), L.registerDocumentSemanticTokensProvider(sel, colors, LEGEND),
     vscode.commands.registerCommand('lite-c.chooseGameStudio', chooseGameStudio),
     ...runner(project, () => ready, chooseGameStudio, d => claim(d, true)),
     // changing the language closes and opens a script too, so look a moment later whether it's really gone

@@ -2,7 +2,7 @@
   "name": "lite-c",
   "displayName": "Lite-C for GameStudio",
   "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, warnings, and F5 to run the game.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "publisher": "nitroengine",
   "license": "Zlib",
   "icon": "icon.png",
@@ -30,6 +30,6 @@
       "lite-c.closeErrorWindow": { "type": "boolean", "default": false, "description": "When F5 brings you to a mistake, also close GameStudio's own error window." },
       "lite-c.autoDetect": { "type": "boolean", "default": true, "description": "Open .c and .h files of GameStudio projects as Lite-C instead of C." }
     } },
-    "configurationDefaults": { "[lite-c]": { "editor.wordBasedSuggestions": "off", "editor.semanticHighlighting.enabled": true } }
+    "configurationDefaults": { "[lite-c]": { "editor.wordBasedSuggestions": "off", "editor.semanticHighlighting.enabled": true, "editor.defaultFormatter": "nitroengine.lite-c" } }
   }
 }

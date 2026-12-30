@@ -1,0 +1,193 @@
+=== messy
+function main( )
+{
+var x=1+2*3;
+  if(x>2){
+x+=1; // more
+      }
+ else
+x-=1;
+      while( 1 ){wait( 1 );}
+}
+---
+function main()
+{
+	var x = 1 + 2 * 3;
+	if (x > 2) {
+		x += 1; // more
+	}
+	else
+		x -= 1;
+	while (1) { wait(1); }
+}
+=== stars and signs
+ENTITY* a; ENTITY *b;
+function f(ENTITY* e,var q)
+{
+  a = (ENTITY*)e; x = -1; y = a.x*-2; z = x - -1; q = !x&&y; p = &x; *p = 3; r = q&1; i++; --i;
+  THING* t = 0;
+  for(i=0;i<3;i++) foo (i);
+}
+---
+ENTITY* a; ENTITY *b;
+function f(ENTITY* e, var q)
+{
+	a = (ENTITY*)e; x = -1; y = a.x * -2; z = x - -1; q = !x && y; p = &x; *p = 3; r = q & 1; i++; --i;
+	THING* t = 0;
+	for (i = 0; i < 3; i++) foo(i);
+}
+=== panel without a semicolon
+PANEL* p=
+{
+pos_x=4;
+      digits(0,0,"%.0f",*,1,score);
+flags=SHOW|OVERLAY;
+}
+var v[3]={1,2,3};
+var w[2][2] =
+{
+{1,2},
+    {3,4}
+};
+function g(){ wait(1); }
+---
+PANEL* p =
+{
+	pos_x = 4;
+	digits(0, 0, "%.0f", *, 1, score);
+	flags = SHOW | OVERLAY;
+}
+var v[3] = {1, 2, 3};
+var w[2][2] =
+{
+	{1, 2},
+	{3, 4}
+};
+function g() { wait(1); }
+=== switch
+function s()
+{
+switch(k)
+{
+case 1:
+a=1;
+break;
+// other
+default: b();
+}
+do
+{
+wait(1);
+} while(x);
+do x++; while(x<3);
+q();
+}
+---
+function s()
+{
+	switch (k)
+	{
+		case 1:
+			a = 1;
+			break;
+		// other
+		default: b();
+	}
+	do
+	{
+		wait(1);
+	} while (x);
+	do x++; while (x < 3);
+	q();
+}
+=== nested without braces
+function n()
+{
+if(a)
+for(i=0;i<2;i++)
+if(b)
+c();
+else
+d();
+else if(e)
+f();
+else {
+g();
+}
+h();
+}
+---
+function n()
+{
+	if (a)
+		for (i = 0; i < 2; i++)
+			if (b)
+				c();
+			else
+				d();
+	else if (e)
+		f();
+	else {
+		g();
+	}
+	h();
+}
+=== long lines, comments, ifdef
+function l()
+{
+  foo(a,
+      b);
+  bar(a,
+  b);
+#ifdef DEBUG
+  if(a) {
+#else
+  if(b) {
+#endif
+  c();
+  /* one
+     two */
+  }
+  str = "two  words
+   stay";
+}
+---
+function l()
+{
+	foo(a,
+		b);
+	bar(a,
+		b);
+#ifdef DEBUG
+	if (a) {
+#else
+	if (b) {
+#endif
+		c();
+		/* one
+		   two */
+	}
+	str = "two  words
+   stay";
+}
+=== not closed
+function l()
+{
+  foo(a;
+}
+---
+REFUSED the ( has no partner
+=== struct
+typedef struct
+{
+var a;
+ENTITY* e;
+} THING;
+THING* t1;
+---
+typedef struct
+{
+	var a;
+	ENTITY* e;
+} THING;
+THING* t1;
