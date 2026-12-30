@@ -3,18 +3,30 @@
 const vscode = require('vscode'), path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const { findFile } = require('./project');
 
+// A script and everything it includes, the engine's own files left out
+const reach = (project, m) => { const seen = new Set([m]), L = [m]; while (L.length) for (const i of L.pop().includes) { const g = i.path && project.get(i.path); if (g && !g.engine && !seen.has(g)) { seen.add(g); L.push(g); } } return seen; };
 // The scripts with a main() that this script belongs to
 function mainsFor(project, f) {
   const all = [...project.files.values()].filter(x => !x.engine), has = x => x.symbols.some(s => s.name === 'main' && !s.proto && (s.kind === 'function' || s.kind === 'action'));
   if (f && has(f)) return [f];
-  const reach = m => { const seen = new Set([m]), L = [m]; while (L.length) for (const i of L.pop().includes) { const g = i.path && project.get(i.path); if (g && !g.engine && !seen.has(g)) { seen.add(g); L.push(g); } } return seen; };
-  const M = all.filter(has), near = f ? M.filter(m => reach(m).has(f)) : [];
+  const M = all.filter(has), near = f ? M.filter(m => reach(project, m).has(f)) : [];
   return near.length ? near : M;
 }
 // What the engine wrote in acklog.txt when it refused a script
 function compileError(log) {
   const m = /Error in '[ \t]*(?:'([^'\r\n]+)')?[ \t]*line (\d+):[ \t]*\r?\n([^\r\n]*)\r?\n(?:<[ \t]*([^\r\n]*))?/.exec(log);
   return m && { file: m[1] || '', line: +m[2], message: m[3].trim(), code: (m[4] || '').replace(/>\s*$/, '').trim() };
+}
+// A picture, sound, model or level the engine couldn't find: it gives the file's name, but not the line
+function missingFile(log) {
+  const m = /^[^\r\n]*\(\): (?:Can't open ([^\r\n]+?)|Sound\/Music\s+([^\r\n]+?) not found)[ \t]*\r?$/m.exec(log); if (m) return { name: m[1] || m[2], message: m[1] ? "Can't open " + m[1] : m[2] + ' not found' };
+  const r = /Malfunction W1301: ([^\r\n]+?): Can't open file/.exec(log); return r && { name: r[1], message: "Can't open " + r[1] };
+}
+// The first place in the scripts of this game that names the file
+function whereNamed(project, main, name) {
+  const base = name.trim().split(/[\\/]/).pop().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (!base) return null;
+  for (const f of reach(project, main)) for (const m of f.text.matchAll(new RegExp('(["<\\\\/])' + base + '(?=[">])', 'gi'))) { const s = m.index + 1; if (!f.comments.some(c => s > c.s && s < c.e)) return { file: f, s, e: s + m[0].length - 1 }; }
+  return null;
 }
 // Which program to start, and with what around it
 function command(gs, env) {
@@ -28,7 +40,7 @@ function command(gs, env) {
   return { exe: 'wine', args: [exe], env: e };
 }
 
-module.exports = (project, ready, chooseGameStudio) => {
+module.exports = (project, ready, chooseGameStudio, asLiteC) => {
   const marks = vscode.languages.createDiagnosticCollection('lite-c-engine'); let game = null, last = '';
   const running = g => { game = g; vscode.commands.executeCommand('setContext', 'lite-c.running', !!g); };
   const stop = () => new Promise(done => { const g = game; if (!g) return done(); g.stopped = true; clearInterval(g.timer); const t = setTimeout(done, 3000); g.child.once('exit', () => { clearTimeout(t); done(); }); g.child.kill(process.platform === 'win32' ? undefined : 'SIGKILL'); });
@@ -41,9 +53,17 @@ module.exports = (project, ready, chooseGameStudio) => {
     let n = Math.min(Math.max(m.line - 1, 0), doc.lineCount - 1); const want = squeeze(m.code);
     // the engine sometimes counts a line or two off: its copy of the line tells which one it means
     if (want) for (const d of [0, -1, 1, -2, 2, -3, 3]) if (n + d >= 0 && n + d < doc.lineCount) { const have = squeeze(doc.lineAt(n + d).text); if (have && (have.includes(want) || want.includes(have) && have.length > 3)) { n += d; break; } }
-    const L = doc.lineAt(n), r = new vscode.Range(n, L.firstNonWhitespaceCharacterIndex, n, L.range.end.character), d = new vscode.Diagnostic(r, "GameStudio's compiler stopped here: " + (m.message || 'error'), vscode.DiagnosticSeverity.Error);
-    d.source = 'GameStudio'; marks.set(doc.uri, [d]);
-    const ed = await vscode.window.showTextDocument(doc); ed.selection = new vscode.Selection(r.start, r.start); ed.revealRange(r, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+    const L = doc.lineAt(n); await bringTo(doc, new vscode.Range(n, L.firstNonWhitespaceCharacterIndex, n, L.range.end.character), "GameStudio's compiler stopped here: " + (m.message || 'error'), say);
+  }
+  async function toMissing(main, m) {
+    const say = 'GameStudio: ' + m.message, w = whereNamed(project, main, m.name); if (!w) { vscode.window.showErrorMessage(say); return; }
+    const doc = await vscode.workspace.openTextDocument(w.file.path);
+    await bringTo(doc, new vscode.Range(doc.positionAt(w.s), doc.positionAt(w.e)), "GameStudio couldn't find this file: " + m.message, say + ' (' + path.basename(w.file.path) + ', line ' + (doc.positionAt(w.s).line + 1) + ')');
+  }
+  async function bringTo(doc, r, what, say) {
+    const d = new vscode.Diagnostic(r, what, vscode.DiagnosticSeverity.Error); d.source = 'GameStudio';
+    // a tab of its own: VS Code would otherwise put it in place of a tab that was only being looked at
+    const ed = await vscode.window.showTextDocument(doc, { preview: false }); await asLiteC(doc); marks.set(doc.uri, [d]); ed.selection = new vscode.Selection(r.start, r.start); ed.revealRange(r, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
     vscode.window.showErrorMessage(say);
   }
 
@@ -64,9 +84,11 @@ module.exports = (project, ready, chooseGameStudio) => {
     // -diag makes the engine keep acklog.txt, where it says what went wrong and on which line
     const g = { child: spawn(c.exe, [...c.args, path.basename(main.path), '-diag'], { cwd: dir, env: c.env, stdio: 'ignore' }), stopped: false }; running(g);
     const look = () => { if (g.done || g.stopped) return; let t; try { if (fs.statSync(log).mtimeMs === old) return; t = fs.readFileSync(log, 'latin1'); } catch (e) { return; }
-      if (/^Running /m.test(t)) { g.done = true; clearInterval(g.timer); return; }
-      if (!/Error compiling|Startup failure/.test(t)) return; const m = compileError(t); g.done = true; clearInterval(g.timer);
-      if (m) stop().then(() => toMistake(main, m)); }; // no line given: the engine's own window stays open and tells
+      if (t.length === g.read || !/^Running |Error compiling|Startup failure/m.test(t)) return; g.read = t.length; // nothing new, or still compiling
+      const m = compileError(t), f = !m && missingFile(t); if (!m && !f) return; // while the game runs it can still miss a file
+      g.done = true; clearInterval(g.timer);
+      // the engine's own window stays open, unless the setting says to close it
+      (vscode.workspace.getConfiguration('lite-c').get('closeErrorWindow') ? stop() : Promise.resolve()).then(() => m ? toMistake(main, m) : toMissing(main, f)); };
     g.timer = setInterval(look, 200);
     g.child.on('error', e => { clearInterval(g.timer); if (game === g) running(null); vscode.window.showErrorMessage(e.code === 'ENOENT' && c.exe === 'wine' ? 'Wine isn\'t installed. It is needed to run GameStudio games on this system.' : "The game couldn't be started: " + e.message); });
     g.child.on('exit', () => { look(); clearInterval(g.timer); if (game === g) running(null); });
@@ -74,4 +96,4 @@ module.exports = (project, ready, chooseGameStudio) => {
   return [marks, vscode.commands.registerCommand('lite-c.run', run), vscode.commands.registerCommand('lite-c.stop', stop),
     vscode.workspace.onDidChangeTextDocument(e => { if (e.contentChanges.length) marks.delete(e.document.uri); })];
 };
-Object.assign(module.exports, { mainsFor, compileError, command });
+Object.assign(module.exports, { mainsFor, compileError, missingFile, whereNamed, command });

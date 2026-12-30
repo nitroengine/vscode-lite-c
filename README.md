@@ -2,12 +2,12 @@
 
 VS Code reads Lite-C scripts as plain C, so correct Lite-C gets marked as wrong. This extension makes Lite-C a language of its own.
 
-First test version. Made and tested on Linux with GameStudio 8.47.1, not yet on Windows.
+Still in testing. Made on Linux with GameStudio 8.47.1; version 0.3.0 has also been used on Windows. If something goes wrong, open an issue or tell me on the GameStudio forum.
 
 ## What it does
 
 - **F5 runs the game** in GameStudio's engine. It saves your scripts first, and works from any script of the project: it finds the one with `main` in it. F5 again starts the game over, Shift+F5 closes it. There's a play button at the top right too.
-- **Takes you to the mistake.** When GameStudio's compiler refuses a script, F5 opens the right file on the right line.
+- **Takes you to the mistake.** When GameStudio's compiler refuses a script, F5 opens the right file on the right line. A picture, sound, model or level it can't find: F5 brings you to where your script names it. GameStudio's own error window stays open; the setting `lite-c.closeErrorWindow` closes it for you.
 - **No false errors.** Scripts in GameStudio projects open as Lite-C, so the C extension leaves them alone.
 - **Marks C that Lite-C doesn't have:** `? :`, `enum`, `union`, `#if`, `#elif`, `bool`, `long long`, `class`, `new`, `for (var i = 0; ...)`, `var& x`, copying a struct with `=`, and filling a struct like `VECTOR v = {1, 2, 3}`. Each one was tried on GameStudio's own compiler (8.47.1).
 - **Warns about a crash:** `if (enemy != NULL && enemy.x > 1)` crashes in Lite-C when `enemy` is empty, because both sides are always worked out.

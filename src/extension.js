@@ -61,13 +61,14 @@ async function chooseGameStudio() {
   await cfg().update('gameStudioFolder', r[0].fsPath, vscode.ConfigurationTarget.Global);
 }
 // .c files belong to the C language in VS Code. In a GameStudio project they are Lite-C.
-async function claim(doc) {
+async function claim(doc, sure) {
   if (!scriptDoc(doc) || doc.languageId === LANG || !['c', 'cpp', 'plaintext'].includes(doc.languageId) || switched.has(doc.uri.toString()) || !cfg().get('autoDetect')) return;
   await ready;
   if (doc.isClosed || doc.languageId === LANG) return;
   const inGs = project.gs && doc.fileName.toLowerCase().startsWith(project.gs.toLowerCase());
-  if (!usesAcknex(doc.getText()) && !inGs && !(isLiteC && vscode.workspace.getWorkspaceFolder(doc.uri))) return;
-  switched.add(doc.uri.toString()); // only once: whoever picks C by hand afterwards keeps it
+  const me = project.get(doc.fileName), included = () => !!me && [...project.files.values()].some(f => !f.engine && f.includes.some(i => i.path && project.get(i.path) === me) && usesAcknex(f.text));
+  if (!sure && !usesAcknex(doc.getText()) && !inGs && !included() && !(isLiteC && vscode.workspace.getWorkspaceFolder(doc.uri))) return;
+  switched.add(doc.uri.toString()); // only once while it's open: whoever picks C by hand afterwards keeps it
   await vscode.languages.setTextDocumentLanguage(doc, LANG);
 }
 
@@ -176,7 +177,9 @@ function activate(ctx) {
   on(status, L.registerCompletionItemProvider(sel, completion, '.', '>', '#'), L.registerHoverProvider(sel, hover), L.registerDefinitionProvider(sel, definition), L.registerSignatureHelpProvider(sel, signature, '(', ','),
     L.registerDocumentSymbolProvider(sel, outline), L.registerWorkspaceSymbolProvider(search), L.registerDocumentSemanticTokensProvider(sel, colors, LEGEND),
     vscode.commands.registerCommand('lite-c.chooseGameStudio', chooseGameStudio),
-    ...runner(project, () => ready, chooseGameStudio),
+    ...runner(project, () => ready, chooseGameStudio, d => claim(d, true)),
+    // changing the language closes and opens a script too, so look a moment later whether it's really gone
+    vscode.workspace.onDidCloseTextDocument(d => { const k = d.uri.toString(); setTimeout(() => { if (!vscode.workspace.textDocuments.some(x => x.uri.toString() === k)) switched.delete(k); }, 0); }),
     vscode.workspace.onDidOpenTextDocument(claim), vscode.window.onDidChangeActiveTextEditor(e => { show(); if (e) claim(e.document); }),
     vscode.workspace.onDidOpenTextDocument(show), vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('lite-c.gameStudioFolder')) ready = start(false); }));
   const w = vscode.workspace.createFileSystemWatcher(SCRIPTS), open = u => vscode.workspace.textDocuments.some(d => d.uri.fsPath === u.fsPath);
