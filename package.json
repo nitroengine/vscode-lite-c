@@ -2,7 +2,7 @@
   "name": "lite-c",
   "displayName": "Lite-C for GameStudio",
   "description": "Lite-C as a language of its own: coloring, fill-in, the engine's help, warnings, and F5 to run the game.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "nitroengine",
   "license": "Zlib",
   "icon": "icon.png",
@@ -28,6 +28,7 @@
       "lite-c.gameStudioFolder": { "type": "string", "default": "", "scope": "machine-overridable", "markdownDescription": "Your GameStudio folder, the one with `include` in it. Leave it empty to look in the usual places." },
       "lite-c.warnings": { "type": "boolean", "default": true, "description": "Mark C that GameStudio's compiler refuses, and empty-pointer checks that crash the game." },
       "lite-c.braces": { "type": "string", "default": "newLine", "enum": ["newLine", "sameLine", "keep"], "enumDescriptions": ["{ and } on lines of their own, like in GameStudio's manual", "{ at the end of the line, and } else { on one line", "Leave them where they are"], "description": "Where Format Document puts { and }. A block that is all on one line stays on it." },
+      "lite-c.indentCase": { "type": "boolean", "default": false, "description": "Format Document sets case one step in from its switch. Off: case goes right under switch, like in the C/C++ extension." },
       "lite-c.closeErrorWindow": { "type": "boolean", "default": false, "description": "When F5 brings you to a mistake, also close GameStudio's own error window." },
       "lite-c.autoDetect": { "type": "boolean", "default": true, "description": "Open .c and .h files of GameStudio projects as Lite-C instead of C." }
     } },

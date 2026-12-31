@@ -2,7 +2,7 @@
 // Reads a Lite-C file and lists what it declares. It never throws on half-written code.
 
 const TYPE_WORDS = new Set(['var', 'function', 'action', 'void', 'int', 'long', 'short', 'char', 'float', 'double', 'fixed', 'byte', 'BOOL', 'EVENT']);
-const SKIP_WORDS = new Set(['static', 'extern', 'const', 'volatile', 'unsigned', 'signed', 'register', 'inline', '__cdecl', '__stdcall', 'WINAPI', 'APIENTRY', 'STDMETHODCALLTYPE', 'EXT']);
+const SKIP_WORDS = new Set(['static', 'extern', 'const', 'volatile', 'unsigned', 'signed', 'register', 'inline', '__cdecl', '__stdcall', 'WINAPI', 'APIENTRY', 'STDMETHODCALLTYPE', 'EXT', 'ENGINE_']);
 const NOT_TYPES = new Set(['return', 'if', 'else', 'while', 'do', 'for', 'switch', 'case', 'default', 'break', 'continue', 'goto', 'sizeof', 'typedef', 'struct', 'breakpoint']);
 
 // Tokens: { k: 'id' | 'num' | 'str' | 'p' | 'pp', t: text, s: start, e: end }
@@ -154,6 +154,7 @@ function scan(src) {
       let q = k; while (q < b && T[q].t !== ';') { if ('({['.includes(T[q].t) && T[q].k === 'p') q = close(q); q++; }
       const d = declarators(k, Math.min(q, b));
       if (d) for (const m of d.names) {
+      if (TYPE_WORDS.has(m.name)) continue; // void (*SendPacket)(...) in the engine's headers
         const call = m.rest !== undefined && T[m.rest].t === '(';
         M.push({ name: m.name, kind: call ? 'method' : 'member', type: m.type, stars: m.stars, dims: m.dims, s: m.s, e: m.e, owner, doc: docFor(T[k].s, q < b ? T[q].e : m.e), sig: call ? label(m) + '(' + params(m.rest + 1, close(m.rest)).map(label).join(', ') + ')' : label(m) });
       }
@@ -236,6 +237,7 @@ function scan(src) {
     }
     const d = declarators(k, z);
     if (d) for (const m of d.names) {
+      if (TYPE_WORDS.has(m.name)) continue; // void (*SendPacket)(...) in the engine's headers
       const typ = T[k].t.startsWith('ENGINE_') ? engineType(T[k].t) : null;
       const y = typ ? { ...m, type: typ[0], stars: typ[1] } : m;
       const sym = { name: m.name, kind: 'variable', type: y.type, stars: y.stars, dims: m.dims, s: m.s, e: m.e, ds: T[start].s, de: T[Math.min(z, n - 1)].e, sig: label(y), doc: docFor(T[start].s, m.init !== undefined && is(m.init, '{') ? m.e : T[Math.min(z, n - 1)].e) };

@@ -178,7 +178,7 @@ const colors = {
 // Format Document and Format Selection. Only the spaces and line breaks that change are given, so the cursor stays on its word
 function tidy(doc, opt, r) {
   if (/\.wdl$/i.test(doc.fileName)) { vscode.window.setStatusBarMessage('Lite-C tidies .c and .h scripts, not old .wdl ones.', 6000); return []; }
-  const t = project.table(), f = format(doc.getText(), { tab: opt.tabSize, spaces: opt.insertSpaces, braces: cfg().get('braces'), isType: n => t.structs.has(n) || t.aliases.has(n) });
+  const t = project.table(), f = format(doc.getText(), { tab: opt.tabSize, spaces: opt.insertSpaces, braces: cfg().get('braces'), indentCase: cfg().get('indentCase'), isType: n => t.structs.has(n) || t.aliases.has(n) });
   if (!f.edits) { vscode.window.setStatusBarMessage('$(warning) Not tidied: ' + f.refused + (f.at ? ', line ' + (doc.positionAt(f.at).line + 1) : ''), 8000); return []; }
   const a = r ? doc.offsetAt(new vscode.Position(r.start.line, 0)) : 0, b = r ? doc.offsetAt(doc.lineAt(r.end.character || r.end.line === r.start.line ? r.end.line : r.end.line - 1).range.end) : Infinity;
   return f.edits.filter(x => x.s >= a && x.e <= b).map(x => new vscode.TextEdit(new vscode.Range(doc.positionAt(x.s), doc.positionAt(x.e)), x.text));

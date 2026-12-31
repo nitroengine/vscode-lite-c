@@ -65,7 +65,7 @@ var w[2][2] =
 	{3, 4}
 };
 function g() { wait(1); }
-=== switch
+=== switch indentCase
 function s()
 {
 switch(k)
@@ -195,7 +195,7 @@ typedef struct
 	ENTITY* e;
 } THING;
 THING* t1;
-=== braces on their own lines, one empty line at most
+=== braces on their own lines, one empty line at most indentCase
 void test(){
 	if(true){
 	}
@@ -264,7 +264,7 @@ void test_a()
 			a = 1;
 			b = 2;
 		}
-			break;
+		break;
 	}
 	for (;;)
 	{ // why
@@ -283,7 +283,7 @@ PANEL* p =
 }
 var v[4] = { 1, 2,
 	3, 4 };
-=== sameLine: braces at the end of the line
+=== sameLine: braces at the end of the line indentCase
 void test(){
 	if(true){
 	}
@@ -342,7 +342,7 @@ void test_a() {
 			a = 1;
 			b = 2;
 		}
-			break;
+		break;
 	}
 	for (;;) { // why
 		wait(1);
@@ -379,4 +379,78 @@ void w(WIIMOTE *b, OTHER* c)
 void w(WIIMOTE *b, OTHER* c)
 {
 	foo(a * b);
+}
+=== case under its switch
+function s()
+{
+switch(k)
+{
+		// first
+		case 1:
+			a=1; // one
+			break;
+
+		case 2: case 3:
+		{
+			b=2;
+		}
+		break;
+		case 4: c(); break;
+		case 5:
+			switch(m)
+			{
+				case 1: if(x)
+					d();
+				default:
+					e();
+			}
+		break;
+		// other
+		default: b();
+}
+}
+---
+function s()
+{
+	switch (k)
+	{
+	// first
+	case 1:
+		a = 1; // one
+		break;
+
+	case 2: case 3:
+	{
+		b = 2;
+	}
+	break;
+	case 4: c(); break;
+	case 5:
+		switch (m)
+		{
+		case 1: if (x)
+			d();
+		default:
+			e();
+		}
+		break;
+	// other
+	default: b();
+	}
+}
+=== sameLine: case under its switch
+function s() {
+	switch(k) {
+		case 1:
+			a=1;
+			break;
+	}
+}
+---
+function s() {
+	switch (k) {
+	case 1:
+		a = 1;
+		break;
+	}
 }

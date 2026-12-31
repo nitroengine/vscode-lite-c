@@ -36,9 +36,10 @@ function unclosed(T) {
 }
 
 // How deep each line goes. Sets t.ind on words that begin a statement, t.head on the rest (the word their statement began with)
-function depths(C, lineOf) {
+// inCase: case goes one step in from its switch. Otherwise right under it, like the C/C++ extension does
+function depths(C, lineOf, inCase) {
   let S = [], paren = 0, first = null, head = null, ctl = null; const saved = [];
-  const top = () => S[S.length - 1], inside = b => b.k === 'body' ? b.ind + 1 : b.ind + 1 + (b.label ? 1 : 0);
+  const top = () => S[S.length - 1], inside = b => b.k === 'body' ? b.ind + 1 : b.ind + 1 + (b.label && inCase ? 1 : 0);
   const done = next => { first = null; head = null; ctl = null; while (S.length && top().k === 'body') { const b = S.pop(); if ((b.w === 'if' && next && next.t === 'else') || (b.w === 'do' && next && next.t === 'while')) { S.push({ ...b, k: 'again' }); return; } } };
   for (let i = 0; i < C.length; i++) {
     const t = C[i], next = C.slice(i + 1, i + 40).find(x => x.k !== 'pp'), same = (a, b) => lineOf(a.s) === lineOf(b.s);
@@ -51,8 +52,9 @@ function depths(C, lineOf) {
       const b = top(); let ind = b ? inside(b) : 0;
       if (b && b.k === 'again') { ind = b.ind; S.pop(); if (b.w === 'do') t.tail = true; }
       else if (b && b.k === 'body' && (t.t === '{' || (b.from && same(b.from, t)))) ind = b.ind;
-      else if (b && b.sw && (t.t === 'case' || (t.t === 'default' && next && next.t === ':'))) ind = b.ind + 1;
+      else if (b && b.sw && (t.t === 'case' || (t.t === 'default' && next && next.t === ':'))) ind = b.ind + (inCase ? 1 : 0);
       else if (b && b.k === 'block' && b.lab && (same(b.lab, t) || (t.t === '{' && C[i - 1] === b.lab))) ind = b.lab.ind;
+      else if (b && b.sw && t.t === 'break' && C[i - 1].t === '}' && C[i - 1].open && C[i - 1].open.cased) ind = b.lab.ind; // case 1: { ... } break;
       first = t; t.ind = ind; head = null;
       if (t.k === 'id' && (HEADS.has(t.t) || t.t === 'else' || t.t === 'do') && !t.tail) ctl = t.t;
       if (ctl === 'else' || ctl === 'do') { S.push({ k: 'body', w: ctl, ind, from: t }); first = null; ctl = null; continue; }
@@ -65,7 +67,7 @@ function depths(C, lineOf) {
     } else if (paren) continue;
     else if (t.t === '{') {
       const p = C.slice(0, i).reverse().find(x => x.k !== 'pp'), b = top(), init = !!p && (p.t === '=' || (!!b && b.init && (p.t === '{' || p.t === ',')));
-      t.init = !!init; t.body = b && b.k === 'body' ? b.w : ''; t.data = ['struct', 'typedef', 'union'].includes(first.t); S.push({ k: 'block', ind: first.ind, init, sw: !!b && b.k === 'body' && b.w === 'switch', first, open: t }); first = null;
+      t.cased = !!b && !!b.sw && C[i - 1] === b.lab; t.init = !!init; t.body = b && b.k === 'body' ? b.w : ''; t.data = ['struct', 'typedef', 'union'].includes(first.t); S.push({ k: 'block', ind: first.ind, init, sw: !!b && b.k === 'body' && b.w === 'switch', first, open: t }); first = null;
     } else if (t.t === '}') {
       while (S.length && top().k !== 'block') S.pop();
       const b = S.pop(); if (!b) continue; t.open = b.open; b.open.close = t; t.ind = b.ind; first = null;
@@ -132,8 +134,8 @@ function signs(C, isType) {
 const linesOf = src => { const starts = [0]; for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) starts.push(i + 1); return o => { let lo = 0, hi = starts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= o) lo = m + 1; else hi = m; } return lo - 1; }; };
 
 // Where the lines break. braces: 'newLine', 'sameLine' or 'keep'. A block that is all on one line stays on it, and so do lists of values
-function layout(src, braces) {
-  const T = read(src), C = T.filter(t => t.k !== 'c'), lineOf = linesOf(src), eol = /\r\n/.test(src) ? '\r\n' : '\n', want = new Map(); depths(C, lineOf);
+function layout(src, braces, inCase) {
+  const T = read(src), C = T.filter(t => t.k !== 'c'), lineOf = linesOf(src), eol = /\r\n/.test(src) ? '\r\n' : '\n', want = new Map(); depths(C, lineOf, inCase);
   T.forEach((t, i) => { t.i = i; }); const line = t => lineOf(t.s), lineEnd = t => lineOf(t.e), next = t => T[t.i + 1], before = t => T[t.i - 1];
   if (braces !== 'keep') C.forEach((o, j) => {
     if (o.k !== 'p' || o.t !== '{' || o.init === undefined || (o.close && line(o.close) === line(o))) return;
@@ -160,11 +162,11 @@ function layout(src, braces) {
   return apply(src, edits);
 }
 
-// src: the script. opt: { tab: how wide, spaces: true for spaces, braces: see layout, isType: name => true when it's a type }
+// src: the script. opt: { tab: how wide, spaces: true for spaces, braces: see layout, indentCase: see depths, isType: name => true when it's a type }
 // Gives { edits: [{ s, e, text }] }, or { refused: words, at }
 function format(src, opt) {
   const T = read(src), bad = unclosed(T.filter(t => t.k !== 'c')); if (bad) return { refused: 'the ' + bad.t + ' has no partner', at: bad.s };
-  const mid = layout(src, opt.braces || 'newLine'), r = spaces(mid, opt), no = { refused: 'tidying would have changed the code', at: 0 }; if (!r.edits) return no;
+  const mid = layout(src, opt.braces || 'newLine', opt.indentCase), r = spaces(mid, opt), no = { refused: 'tidying would have changed the code', at: 0 }; if (!r.edits) return no;
   // the promise: the same words and comments as before
   const out = apply(mid, r.edits), A = read(out); if (A.length !== T.length || !A.every((x, i) => x.k === T[i].k && (x.k === 'c' ? squeeze(x.t) === squeeze(T[i].t) : x.t === T[i].t))) return no;
   return { edits: changes(src, T, out, A) };
@@ -189,7 +191,7 @@ function spaces(src, opt) {
   const lineOf = o => { let lo = 0, hi = starts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= o) lo = m + 1; else hi = m; } return lo - 1; };
   const wide = (s, at) => { let n = at || 0; for (const c of s) n = c === '\t' ? n + tab - n % tab : n + 1; return n; };
   const white = n => opt.spaces ? ' '.repeat(n) : '\t'.repeat(Math.floor(n / tab)) + ' '.repeat(n % tab);
-  signs(C, isType); depths(C, lineOf);
+  signs(C, isType); depths(C, lineOf, opt.indentCase);
   const edits = [], put = (s, e, text) => { if (src.slice(s, e) !== text) edits.push({ s, e, text }); };
   const now = new Map(); // line -> how far in it was, and is now
   const data = [], label = { on: false };
